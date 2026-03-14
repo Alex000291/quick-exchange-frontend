@@ -8,9 +8,10 @@ interface Props {
   orders:      UserOrder[]
   isLoggedIn:  boolean
   onDeposit:   (asset: 'USDT' | 'BTC') => void
+  onCancel:    (orderId: string) => void
 }
 
-export function BottomPanel({ wallet, orders, isLoggedIn, onDeposit }: Props) {
+export function BottomPanel({ wallet, orders, isLoggedIn, onDeposit, onCancel }: Props) {
   const [tab, setTab] = useState<Tab>('balance')
 
   if (!isLoggedIn) {
@@ -65,7 +66,7 @@ export function BottomPanel({ wallet, orders, isLoggedIn, onDeposit }: Props) {
           ) : (
             <table className="orders-table">
               <thead>
-                <tr><th>SIDE</th><th>PRICE</th><th>QTY</th><th>FILLED</th><th>STATUS</th></tr>
+                <tr><th>SIDE</th><th>PRICE</th><th>QTY</th><th>FILLED</th><th>STATUS</th><th></th></tr>
               </thead>
               <tbody>
                 {orders.map(o => (
@@ -75,6 +76,9 @@ export function BottomPanel({ wallet, orders, isLoggedIn, onDeposit }: Props) {
                     <td>{o.quantity.toFixed(4)}</td>
                     <td>{o.filled.toFixed(4)}</td>
                     <td className="order-status">{o.status}</td>
+                    <td>
+                      <button className="cancel-btn" onClick={() => onCancel(o.id)}>✕</button>
+                    </td>
                   </tr>
                 ))}
               </tbody>

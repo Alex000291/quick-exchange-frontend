@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
-import { fetchSnapshot, placeOrder, fetchKline, fetchWallet, deposit, fetchMyOrders } from './api'
+import { fetchSnapshot, placeOrder, fetchKline, fetchWallet, deposit, fetchMyOrders, cancelOrder } from './api'
 import { tryRestoreSession, setToken, apiLogout, type AuthUser } from './auth'
 import type { Snapshot, Side, Candle, Interval, WalletBalance, UserOrder } from './types'
 import { OrderBook }   from './components/OrderBook'
@@ -53,6 +53,13 @@ export default function App() {
     setWallet(bal)
   }
 
+  const handleCancel = async (orderId: string) => {
+    try {
+      await cancelOrder(orderId)
+      await Promise.all([pollWallet(), pollOrders()])
+    } catch {}
+  }
+
   const handleAuthSuccess = (u: AuthUser, token: string) => {
     setToken(token)
     setUser(u)
@@ -83,7 +90,7 @@ export default function App() {
       <main className="app-main">
         <div className="left-panel">
           <KlineChart candles={candles} interval={chartInterval} onIntervalChange={setChartInterval} />
-          <BottomPanel wallet={wallet} orders={orders} isLoggedIn={!!user} onDeposit={handleDeposit} />
+          <BottomPanel wallet={wallet} orders={orders} isLoggedIn={!!user} onDeposit={handleDeposit} onCancel={handleCancel} />
         </div>
         <div className="right-panel">
           <OrderBook snapshot={snapshot} />

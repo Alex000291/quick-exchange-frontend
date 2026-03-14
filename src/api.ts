@@ -55,3 +55,12 @@ export async function fetchMyOrders(): Promise<UserOrder[]> {
   if (!res.ok) throw new Error('orders fetch failed')
   return res.json()
 }
+
+export async function cancelOrder(orderId: string): Promise<void> {
+  const res = await fetch(`${BASE}/order/${orderId}`, {
+    method:  'DELETE',
+    headers: authHeader(),
+    credentials: 'include',
+  })
+  if (!res.ok) throw new Error('cancel failed')
+}
