@@ -4,14 +4,13 @@ import type { WalletBalance, UserOrder } from '../types'
 type Tab = 'balance' | 'orders'
 
 interface Props {
-  wallet:      WalletBalance | null
-  orders:      UserOrder[]
-  isLoggedIn:  boolean
-  onDeposit:   (asset: 'USDT' | 'BTC') => void
-  onCancel:    (orderId: string) => void
+  wallet:     WalletBalance | null
+  orders:     UserOrder[]
+  isLoggedIn: boolean
+  onCancel:   (orderId: string) => void
 }
 
-export function BottomPanel({ wallet, orders, isLoggedIn, onDeposit, onCancel }: Props) {
+export function BottomPanel({ wallet, orders, isLoggedIn, onCancel }: Props) {
   const [tab, setTab] = useState<Tab>('balance')
 
   if (!isLoggedIn) {
@@ -52,10 +51,6 @@ export function BottomPanel({ wallet, orders, isLoggedIn, onDeposit, onCancel }:
           ) : (
             <div className="bottom-empty">Loading…</div>
           )}
-          <div className="deposit-btns">
-            <button className="dep-btn" onClick={() => onDeposit('USDT')}>+ 10 000 USDT</button>
-            <button className="dep-btn" onClick={() => onDeposit('BTC')}>+ 1 BTC</button>
-          </div>
         </div>
       )}
 

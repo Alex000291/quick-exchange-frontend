@@ -7,8 +7,9 @@ export interface Level {
 }
 
 export interface Snapshot {
-  bids: Level[]
-  asks: Level[]
+  bids:      Level[]
+  asks:      Level[]
+  lastPrice: number | null
   timestamp: number
 }
 

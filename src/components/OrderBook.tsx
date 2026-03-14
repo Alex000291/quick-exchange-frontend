@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import type { Snapshot } from '../types'
 
 interface Props {
@@ -8,9 +9,12 @@ export function OrderBook({ snapshot }: Props) {
   const asks = snapshot ? [...snapshot.asks].reverse() : []
   const bids = snapshot?.bids ?? []
 
-  const midPrice = snapshot && snapshot.asks.length > 0 && snapshot.bids.length > 0
-    ? ((snapshot.asks[0].price + snapshot.bids[0].price) / 2).toFixed(2)
-    : '—'
+  const lastPrice    = snapshot?.lastPrice ?? null
+  const prevPriceRef = useRef<number | null>(null)
+  const direction    = lastPrice !== null && prevPriceRef.current !== null
+    ? lastPrice >= prevPriceRef.current ? 'up' : 'down'
+    : 'up'
+  if (lastPrice !== null) prevPriceRef.current = lastPrice
 
   const maxQty = Math.max(...[...asks, ...bids].map(l => l.quantity), 1)
   const pct = (qty: number) => `${(qty / maxQty * 100).toFixed(2)}%`
@@ -36,7 +40,10 @@ export function OrderBook({ snapshot }: Props) {
       </div>
 
       <div className="ob-mid-bar">
-        <span className="ob-mid-price">{midPrice}</span>
+        <span className={`ob-last-price ${direction === 'up' ? 'price-up' : 'price-down'}`}>
+          {lastPrice !== null ? lastPrice.toFixed(2) : '—'}
+        </span>
+        <span className="ob-last-arrow">{direction === 'up' ? '▲' : '▼'}</span>
       </div>
 
       <div className="ob-bids">

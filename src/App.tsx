@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
-import { fetchSnapshot, placeOrder, fetchKline, fetchWallet, deposit, fetchMyOrders, fetchMyTrades, cancelOrder } from './api'
+import { fetchSnapshot, placeOrder, fetchKline, fetchWallet, fetchMyOrders, fetchMyTrades, cancelOrder } from './api'
 import { tryRestoreSession, setToken, apiLogout, type AuthUser } from './auth'
 import type { Snapshot, Side, Candle, Interval, WalletBalance, UserOrder, TradeMarker } from './types'
 import { OrderBook }   from './components/OrderBook'
@@ -52,12 +52,6 @@ export default function App() {
     return res
   }
 
-  const handleDeposit = async (asset: 'USDT' | 'BTC') => {
-    const amount = asset === 'USDT' ? 10000 : 1
-    const bal = await deposit(asset, amount)
-    setWallet(bal)
-  }
-
   const handleCancel = async (orderId: string) => {
     try {
       await cancelOrder(orderId)
@@ -95,7 +89,7 @@ export default function App() {
       <main className="app-main">
         <div className="left-panel">
           <KlineChart candles={candles} interval={chartInterval} onIntervalChange={setChartInterval} tradeMarkers={trades} />
-          <BottomPanel wallet={wallet} orders={orders} isLoggedIn={!!user} onDeposit={handleDeposit} onCancel={handleCancel} />
+          <BottomPanel wallet={wallet} orders={orders} isLoggedIn={!!user} onCancel={handleCancel} />
         </div>
         <div className="right-panel">
           <OrderBook snapshot={snapshot} />

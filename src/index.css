@@ -226,11 +226,20 @@ html, body {
   flex-shrink: 0;
 }
 
-.ob-mid-price {
-  font-size: 14px;
-  font-weight: 600;
+.ob-mid-price { display: none; }   /* replaced by ob-last-price */
+
+.ob-last-price {
+  font-size: 15px;
+  font-weight: 700;
   letter-spacing: 0.04em;
 }
+.ob-last-arrow {
+  font-size: 10px;
+  margin-left: 4px;
+  vertical-align: middle;
+}
+.price-up   { color: #4caf7d; }
+.price-down { color: #e05252; }
 
 /* ── Order form ── */
 .form {
