@@ -20,3 +20,16 @@ export interface Candle {
   close: number
   volume: number
 }
+
+export interface Balance      { available: number; locked: number }
+export interface WalletBalance { USDT: Balance; BTC: Balance }
+
+export interface UserOrder {
+  id: string
+  side: Side
+  price: number
+  quantity: number
+  filled: number
+  status: string
+  timestamp: number
+}

@@ -90,13 +90,23 @@ html, body {
   min-height: 0;
 }
 
-/* ── K-line chart (left) ── */
-.chart-panel {
+/* ── Left column (chart + bottom panel) ── */
+.left-panel {
   flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
   border-right: 1px solid var(--border);
+  overflow: hidden;
+}
+
+/* ── K-line chart ── */
+.chart-panel {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
 }
 
 .chart-toolbar {
@@ -294,6 +304,149 @@ html, body {
 
 .btn-sell { background: transparent; color: var(--text); border-color: var(--dim2); }
 .btn-sell:hover:not(:disabled) { border-color: var(--dim); }
+
+.form-hints {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  color: var(--dim);
+  letter-spacing: 0.06em;
+  padding: 0 1px;
+}
+
+.form-error {
+  font-size: 11px;
+  color: #c04040;
+}
+
+.form-login-prompt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 0;
+  font-size: 11px;
+  color: var(--dim);
+}
+
+/* ── Bottom panel ── */
+.bottom-panel {
+  height: 190px;
+  flex-shrink: 0;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.bottom-tabs {
+  display: flex;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.btab {
+  background: transparent;
+  border: none;
+  color: var(--dim);
+  font-family: inherit;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  padding: 7px 14px;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  transition: color 80ms;
+}
+
+.btab.active  { color: var(--text); border-bottom-color: var(--text); }
+.btab:hover:not(.active) { color: var(--text); }
+
+.bottom-empty {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  color: var(--dim);
+}
+
+/* Balance tab */
+.balance-tab {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 8px 14px 10px;
+  overflow: hidden;
+}
+
+.balance-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11px;
+}
+
+.balance-table th {
+  text-align: left;
+  color: var(--dim);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  font-weight: normal;
+  padding-bottom: 6px;
+}
+
+.balance-table td { padding: 3px 0; }
+.asset-name { color: var(--text); letter-spacing: 0.06em; width: 50px; }
+.locked     { color: var(--dim); }
+
+.deposit-btns {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.dep-btn {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--dim);
+  font-family: inherit;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  padding: 4px 10px;
+  cursor: pointer;
+  transition: color 80ms, border-color 80ms;
+}
+
+.dep-btn:hover { color: var(--text); border-color: var(--dim); }
+
+/* Orders tab */
+.orders-tab {
+  flex: 1;
+  overflow-y: auto;
+  padding: 6px 14px;
+}
+
+.orders-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11px;
+}
+
+.orders-table th {
+  text-align: left;
+  color: var(--dim);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  font-weight: normal;
+  padding-bottom: 6px;
+  position: sticky;
+  top: 0;
+  background: var(--bg);
+}
+
+.orders-table td { padding: 3px 0; }
+.side-buy  { color: #3dbf6a; }
+.side-sell { color: #e05555; }
+.order-status { color: var(--dim); font-size: 10px; }
 
 /* ── Auth modal ── */
 .modal-backdrop {

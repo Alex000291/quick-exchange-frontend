@@ -6,14 +6,18 @@ export interface AuthUser {
   email: string
 }
 
-// In-memory access token (lost on page refresh → restored via /auth/refresh)
-let _token: string | null = null
+const TOKEN_KEY = '_at'
 
-export const getToken  = () => _token
-export const setToken  = (t: string | null) => { _token = t }
+export const getToken = (): string | null => sessionStorage.getItem(TOKEN_KEY)
+
+export const setToken = (t: string | null) => {
+  if (t) sessionStorage.setItem(TOKEN_KEY, t)
+  else   sessionStorage.removeItem(TOKEN_KEY)
+}
 
 export function authHeader(): HeadersInit {
-  return _token ? { Authorization: `Bearer ${_token}` } : {}
+  const t = getToken()
+  return t ? { Authorization: `Bearer ${t}` } : {}
 }
 
 export async function tryRestoreSession(): Promise<AuthUser | null> {

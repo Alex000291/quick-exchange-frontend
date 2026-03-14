@@ -1,47 +1,56 @@
 import { useState, useEffect, useCallback } from 'react'
-import { fetchSnapshot, placeOrder, fetchKline } from './api'
+import { fetchSnapshot, placeOrder, fetchKline, fetchWallet, deposit, fetchMyOrders } from './api'
 import { tryRestoreSession, setToken, apiLogout, type AuthUser } from './auth'
-import type { Snapshot, Side, Candle, Interval } from './types'
-import { OrderBook } from './components/OrderBook'
-import { OrderForm } from './components/OrderForm'
-import { KlineChart } from './components/KlineChart'
-import { AuthModal } from './components/AuthModal'
+import type { Snapshot, Side, Candle, Interval, WalletBalance, UserOrder } from './types'
+import { OrderBook }   from './components/OrderBook'
+import { OrderForm }   from './components/OrderForm'
+import { KlineChart }  from './components/KlineChart'
+import { BottomPanel } from './components/BottomPanel'
+import { AuthModal }   from './components/AuthModal'
 
 export default function App() {
   const [snapshot,      setSnapshot]      = useState<Snapshot | null>(null)
-  const [candles,       setCandles]        = useState<Candle[]>([])
+  const [candles,       setCandles]       = useState<Candle[]>([])
   const [chartInterval, setChartInterval] = useState<Interval>('1m')
   const [user,          setUser]          = useState<AuthUser | null>(null)
+  const [wallet,        setWallet]        = useState<WalletBalance | null>(null)
+  const [orders,        setOrders]        = useState<UserOrder[]>([])
   const [showAuth,      setShowAuth]      = useState(false)
 
-  // Try to restore session from refresh-token cookie on load
   useEffect(() => {
     tryRestoreSession().then(u => { if (u) setUser(u) })
   }, [])
 
-  const pollBook = useCallback(async () => {
-    try { setSnapshot(await fetchSnapshot()) } catch {}
-  }, [])
+  const pollBook  = useCallback(async () => { try { setSnapshot(await fetchSnapshot()) } catch {} }, [])
+  const pollKline = useCallback(async () => { try { setCandles(await fetchKline(chartInterval)) } catch {} }, [chartInterval])
+  const pollWallet = useCallback(async () => {
+    if (!user) return
+    try { setWallet(await fetchWallet()) } catch {}
+  }, [user])
+  const pollOrders = useCallback(async () => {
+    if (!user) return
+    try { setOrders(await fetchMyOrders()) } catch {}
+  }, [user])
 
-  const pollKline = useCallback(async () => {
-    try { setCandles(await fetchKline(chartInterval)) } catch {}
-  }, [chartInterval])
-
+  useEffect(() => { pollBook();  const t = setInterval(pollBook,  500);  return () => clearInterval(t) }, [pollBook])
+  useEffect(() => { pollKline(); const t = setInterval(pollKline, 1000); return () => clearInterval(t) }, [pollKline])
   useEffect(() => {
-    pollBook()
-    const t = setInterval(pollBook, 500)
+    if (!user) { setWallet(null); setOrders([]); return }
+    pollWallet(); pollOrders()
+    const t = setInterval(() => { pollWallet(); pollOrders() }, 2000)
     return () => clearInterval(t)
-  }, [pollBook])
-
-  useEffect(() => {
-    pollKline()
-    const t = setInterval(pollKline, 1000)
-    return () => clearInterval(t)
-  }, [pollKline])
+  }, [user, pollWallet, pollOrders])
 
   const handleOrder = async (side: Side, price: number, quantity: number) => {
-    await placeOrder(side, price, quantity)
-    await Promise.all([pollBook(), pollKline()])
+    const res = await placeOrder(side, price, quantity)
+    await Promise.all([pollBook(), pollKline(), pollWallet(), pollOrders()])
+    return res
+  }
+
+  const handleDeposit = async (asset: 'USDT' | 'BTC') => {
+    const amount = asset === 'USDT' ? 10000 : 1
+    const bal = await deposit(asset, amount)
+    setWallet(bal)
   }
 
   const handleAuthSuccess = (u: AuthUser, token: string) => {
@@ -72,23 +81,22 @@ export default function App() {
       </header>
 
       <main className="app-main">
-        <KlineChart
-          candles={candles}
-          interval={chartInterval}
-          onIntervalChange={setChartInterval}
-        />
+        <div className="left-panel">
+          <KlineChart candles={candles} interval={chartInterval} onIntervalChange={setChartInterval} />
+          <BottomPanel wallet={wallet} orders={orders} isLoggedIn={!!user} onDeposit={handleDeposit} />
+        </div>
         <div className="right-panel">
           <OrderBook snapshot={snapshot} />
-          <OrderForm onSubmit={handleOrder} />
+          <OrderForm
+            onSubmit={handleOrder}
+            wallet={wallet}
+            isLoggedIn={!!user}
+            onLoginClick={() => setShowAuth(true)}
+          />
         </div>
       </main>
 
-      {showAuth && (
-        <AuthModal
-          onSuccess={handleAuthSuccess}
-          onClose={() => setShowAuth(false)}
-        />
-      )}
+      {showAuth && <AuthModal onSuccess={handleAuthSuccess} onClose={() => setShowAuth(false)} />}
     </div>
   )
 }
