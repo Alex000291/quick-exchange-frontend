@@ -33,3 +33,10 @@ export interface UserOrder {
   status: string
   timestamp: number
 }
+
+export interface TradeMarker {
+  time:  number   // ms
+  side:  Side
+  price: number
+  qty:   number
+}

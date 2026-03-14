@@ -1,4 +1,4 @@
-import type { Snapshot, Side, Candle, Interval, WalletBalance, UserOrder } from './types'
+import type { Snapshot, Side, Candle, Interval, WalletBalance, UserOrder, TradeMarker } from './types'
 import { authHeader } from './auth'
 
 const BASE = 'http://localhost:3001'
@@ -53,6 +53,15 @@ export async function fetchMyOrders(): Promise<UserOrder[]> {
     credentials: 'include',
   })
   if (!res.ok) throw new Error('orders fetch failed')
+  return res.json()
+}
+
+export async function fetchMyTrades(): Promise<TradeMarker[]> {
+  const res = await fetch(`${BASE}/trades/me`, {
+    headers: authHeader(),
+    credentials: 'include',
+  })
+  if (!res.ok) throw new Error('trades fetch failed')
   return res.json()
 }
 

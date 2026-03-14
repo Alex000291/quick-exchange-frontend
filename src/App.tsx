@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
-import { fetchSnapshot, placeOrder, fetchKline, fetchWallet, deposit, fetchMyOrders, cancelOrder } from './api'
+import { fetchSnapshot, placeOrder, fetchKline, fetchWallet, deposit, fetchMyOrders, fetchMyTrades, cancelOrder } from './api'
 import { tryRestoreSession, setToken, apiLogout, type AuthUser } from './auth'
-import type { Snapshot, Side, Candle, Interval, WalletBalance, UserOrder } from './types'
+import type { Snapshot, Side, Candle, Interval, WalletBalance, UserOrder, TradeMarker } from './types'
 import { OrderBook }   from './components/OrderBook'
 import { OrderForm }   from './components/OrderForm'
 import { KlineChart }  from './components/KlineChart'
@@ -15,6 +15,7 @@ export default function App() {
   const [user,          setUser]          = useState<AuthUser | null>(null)
   const [wallet,        setWallet]        = useState<WalletBalance | null>(null)
   const [orders,        setOrders]        = useState<UserOrder[]>([])
+  const [trades,        setTrades]        = useState<TradeMarker[]>([])
   const [showAuth,      setShowAuth]      = useState(false)
 
   useEffect(() => {
@@ -31,19 +32,23 @@ export default function App() {
     if (!user) return
     try { setOrders(await fetchMyOrders()) } catch {}
   }, [user])
+  const pollTrades = useCallback(async () => {
+    if (!user) return
+    try { setTrades(await fetchMyTrades()) } catch {}
+  }, [user])
 
   useEffect(() => { pollBook();  const t = setInterval(pollBook,  500);  return () => clearInterval(t) }, [pollBook])
   useEffect(() => { pollKline(); const t = setInterval(pollKline, 1000); return () => clearInterval(t) }, [pollKline])
   useEffect(() => {
-    if (!user) { setWallet(null); setOrders([]); return }
-    pollWallet(); pollOrders()
-    const t = setInterval(() => { pollWallet(); pollOrders() }, 2000)
+    if (!user) { setWallet(null); setOrders([]); setTrades([]); return }
+    pollWallet(); pollOrders(); pollTrades()
+    const t = setInterval(() => { pollWallet(); pollOrders(); pollTrades() }, 2000)
     return () => clearInterval(t)
-  }, [user, pollWallet, pollOrders])
+  }, [user, pollWallet, pollOrders, pollTrades])
 
   const handleOrder = async (side: Side, price: number, quantity: number) => {
     const res = await placeOrder(side, price, quantity)
-    await Promise.all([pollBook(), pollKline(), pollWallet(), pollOrders()])
+    await Promise.all([pollBook(), pollKline(), pollWallet(), pollOrders(), pollTrades()])
     return res
   }
 
@@ -89,7 +94,7 @@ export default function App() {
 
       <main className="app-main">
         <div className="left-panel">
-          <KlineChart candles={candles} interval={chartInterval} onIntervalChange={setChartInterval} />
+          <KlineChart candles={candles} interval={chartInterval} onIntervalChange={setChartInterval} tradeMarkers={trades} />
           <BottomPanel wallet={wallet} orders={orders} isLoggedIn={!!user} onDeposit={handleDeposit} onCancel={handleCancel} />
         </div>
         <div className="right-panel">

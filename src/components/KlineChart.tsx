@@ -1,13 +1,17 @@
 import { useEffect, useRef, useCallback } from 'react'
 import {
   createChart,
+  createSeriesMarkers,
   CandlestickSeries,
   type IChartApi,
   type ISeriesApi,
+  type ISeriesMarkersPluginApi,
   type CandlestickData,
+  type SeriesMarker,
   type UTCTimestamp,
 } from 'lightweight-charts'
-import type { Candle, Interval } from '../types'
+// ISeriesMarkersPluginApi is used only for type-erased ref above
+import type { Candle, Interval, TradeMarker } from '../types'
 
 const INTERVALS: Interval[] = ['1m', '1h']
 const WINDOWS = [50, 100, 200] as const
@@ -22,19 +26,44 @@ function toChartData(candles: Candle[]): CandlestickData[] {
   }))
 }
 
-interface Props {
-  candles: Candle[]
-  interval: Interval
-  onIntervalChange: (i: Interval) => void
+const INTERVAL_SEC: Record<Interval, number> = { '1m': 60, '1h': 3600 }
+
+function buildMarkers(trades: TradeMarker[], interval: Interval): SeriesMarker<UTCTimestamp>[] {
+  const step = INTERVAL_SEC[interval]
+  // Group by aligned-time + side, accumulate total qty
+  const map = new Map<string, { time: UTCTimestamp; side: 'buy' | 'sell'; totalQty: number; price: number }>()
+  for (const t of trades) {
+    const aligned = (Math.floor(t.time / 1000 / step) * step) as UTCTimestamp
+    const key = `${aligned}-${t.side}`
+    const existing = map.get(key)
+    if (existing) { existing.totalQty += t.qty; existing.price = t.price }
+    else map.set(key, { time: aligned, side: t.side, totalQty: t.qty, price: t.price })
+  }
+  return [...map.values()].map(({ time, side, totalQty, price }) => ({
+    time,
+    position: side === 'buy' ? 'belowBar' : 'aboveBar',
+    color:    side === 'buy' ? '#26a69a'  : '#ef5350',
+    shape:    side === 'buy' ? 'arrowUp'  : 'arrowDown',
+    text:     `${side === 'buy' ? 'B' : 'S'} ${totalQty.toFixed(4)} @ ${price.toFixed(0)}`,
+  } as SeriesMarker<UTCTimestamp>))
 }
 
-export function KlineChart({ candles, interval, onIntervalChange }: Props) {
-  const containerRef = useRef<HTMLDivElement>(null)
-  const chartRef     = useRef<IChartApi | null>(null)
+interface Props {
+  candles:          Candle[]
+  interval:         Interval
+  onIntervalChange: (i: Interval) => void
+  tradeMarkers?:    TradeMarker[]
+}
+
+export function KlineChart({ candles, interval, onIntervalChange, tradeMarkers = [] }: Props) {
+  const containerRef  = useRef<HTMLDivElement>(null)
+  const chartRef      = useRef<IChartApi | null>(null)
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const seriesRef    = useRef<ISeriesApi<'Candlestick'> | null>(null as any)
-  const candlesRef   = useRef<Candle[]>(candles)
-  candlesRef.current = candles
+  const seriesRef     = useRef<ISeriesApi<'Candlestick'> | null>(null as any)
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const markersApiRef = useRef<ISeriesMarkersPluginApi<any> | null>(null)
+  const candlesRef    = useRef<Candle[]>(candles)
+  candlesRef.current  = candles
 
   const setWindow = useCallback((n: number | 'all') => {
     const chart = chartRef.current
@@ -86,13 +115,17 @@ export function KlineChart({ candles, interval, onIntervalChange }: Props) {
       wickDownColor:   '#888888',
     })
 
-    chartRef.current  = chart
-    seriesRef.current = series
+    const markersApi = createSeriesMarkers(series, [])
+    chartRef.current      = chart
+    seriesRef.current     = series
+    markersApiRef.current = markersApi
 
     return () => {
+      markersApi.detach()
       chart.remove()
-      chartRef.current  = null
-      seriesRef.current = null
+      chartRef.current      = null
+      seriesRef.current     = null
+      markersApiRef.current = null
     }
   }, [])
 
@@ -102,6 +135,13 @@ export function KlineChart({ candles, interval, onIntervalChange }: Props) {
     if (!series || candles.length === 0) return
     series.setData(toChartData(candles))
   }, [candles])
+
+  // Update trade markers whenever trades / interval change
+  useEffect(() => {
+    const api = markersApiRef.current
+    if (!api) return
+    api.setMarkers(buildMarkers(tradeMarkers, interval))
+  }, [tradeMarkers, interval])
 
   return (
     <div className="chart-panel">
